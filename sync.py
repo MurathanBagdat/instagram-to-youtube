@@ -57,6 +57,21 @@ def save_state(state):
         json.dump(state, f, indent=2)
 
 
+def persist_state():
+    """Push state.json + sync_log.jsonl to the repo right now.
+
+    Call this straight after recording an upload, before anything else that can
+    fail. The runner's disk is thrown away, so an upload that is not pushed is
+    forgotten and the next run uploads the same reel again. Raises if the push
+    fails, which stops further uploads; the workflow's last step retries it.
+    No-op outside GitHub Actions, because push_state.py resets the working tree.
+    """
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    subprocess.run([sys.executable, os.path.join(_HERE, "push_state.py")],
+                   check=True, timeout=180)
+
+
 def fetch_recent_media(token):
     fields = "id,caption,media_type,media_product_type,media_url,permalink,timestamp"
     resp = requests.get(
@@ -277,6 +292,7 @@ def main():
                         "youtube_url": None,
                         "skipped": f"no media_url; yt-dlp failed: {e}",
                     })
+                    persist_state()
                     send_email(
                         "⚠️ Reel YouTube'a otomatik taşınamadı",
                         "Bu reel'in videosu indirilemedi (media_url yok ve "
@@ -301,9 +317,8 @@ def main():
             "youtube_url": youtube_url,
         }
         append_log(entry)
+        persist_state()
         uploaded.append(entry)
-
-    save_state(state)
 
     if uploaded:
         lines = ["Yeni reel(ler) YouTube'a yüklendi:\n"]

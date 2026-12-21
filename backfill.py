@@ -36,6 +36,7 @@ from sync import (
     get_youtube_access_token,
     is_reel,
     load_state,
+    persist_state,
     save_state,
     upload_to_youtube,
 )
@@ -154,6 +155,7 @@ def main():
         "youtube_url": youtube_url,
         "backfill": True,
     })
+    persist_state()
 
     remaining = len(backlog) - 1
     send_email(

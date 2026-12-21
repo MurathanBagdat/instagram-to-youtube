@@ -62,6 +62,8 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python sync.py
 
+      # Runs even if the step above failed: an upload that is not recorded here
+      # gets uploaded again by the next run.
       - name: Commit updated state
-        if: steps.guard.outputs.skip != '1'
+        if: ${{ !cancelled() && steps.guard.outputs.skip != '1' }}
         run: python push_state.py

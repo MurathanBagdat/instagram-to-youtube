@@ -29,6 +29,8 @@ jobs:
   backfill:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      COMMIT_MSG: "Update sync state (archive backfill)"
     steps:
       # See sync.yml: GitHub's concurrency group misses runs created seconds
       # apart, which once produced a duplicate upload. Older in-flight run wins.
@@ -72,8 +74,8 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python backfill.py
 
+      # Runs even if the step above failed: an upload that is not recorded here
+      # gets uploaded again by the next run.
       - name: Commit updated state
-        if: steps.guard.outputs.skip != '1'
-        env:
-          COMMIT_MSG: "Update sync state (archive backfill)"
+        if: ${{ !cancelled() && steps.guard.outputs.skip != '1' }}
         run: python push_state.py

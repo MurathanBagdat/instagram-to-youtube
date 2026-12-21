@@ -29,6 +29,7 @@ from sync import (
     fetch_video,
     get_youtube_access_token,
     load_state,
+    persist_state,
     save_state,
     upload_to_youtube,
 )
@@ -115,6 +116,7 @@ def main():
         "manual": True,
     }
     append_log(entry)
+    persist_state()
 
     send_email(
         "✅ Reel manuel olarak YouTube'a taşındı",
